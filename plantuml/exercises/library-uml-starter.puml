@@ -27,19 +27,64 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+class Book {
+  + getLoanPeriodDays() : int = 21
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class DVD {
+  + getLoanPeriodDays() : int = 7
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class ReferenceItem
 
-' TODO: add the arrows between all of your types.
+class Member {
+  - memberNumber : String
+  - lateFee : BigDecimal
+  + waiveLateFee() : void
+}
+
+class Librarian {
+  + addItem(library : Library, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Loan {
+  - dueDate : LocalDate
+}
+
+class Hold
+
+class Library {
+  + login(memberNumber : String) : Member
+  + addItem(item : Item) : void
+  + borrow(member : Member, item : Borrowable) : Loan
+  + isOnLoan(item : Item) : boolean
+  + placeHold(member : Member, item : Item) : Hold
+}
+
+Item <|-- Book
+Item <|-- DVD
+Item <|-- ReferenceItem
+Borrowable <|.. Book
+Borrowable <|.. DVD
+Library "1" -- "0..*" Item : catalogues
+Library "1" -- "0..*" Member : registers
+Library "1" -- "0..*" Loan : tracks active loans
+Library "1" -- "0..*" Hold : stores
+Loan "0..1" --> "1" Borrowable : item
+Loan "0..*" --> "1" Member : borrower
+Hold "0..*" --> "1" Item : requested item
+Hold "0..*" --> "1" Member : requester
+Librarian ..> Library : adds items
+Librarian ..> Member : waives fees
+
+' Hold walk-through: Library looks up the Member by member number, checks
+' its active loans for the Item, then creates and stores a Hold linking both.
+' Library already tracks active loans; keeping an on-loan flag on Item would
+' make the lookup direct but could get out of sync with those loans.
 
 @enduml
